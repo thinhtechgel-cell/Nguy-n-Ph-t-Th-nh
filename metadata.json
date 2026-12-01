@@ -1,0 +1,6 @@
+{
+  "name": "Thủy Lực Đô Thị",
+  "description": "Ứng dụng tính toán thủy lực mạng lưới cấp nước đô thị 24h (EPS DDA/PDA) và tối ưu hóa vận hành bơm, van giảm áp bằng thuật toán PSO theo TCVN 33:2006.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
