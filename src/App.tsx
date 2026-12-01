@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  BarChart3,
+  BookOpen,
   ChevronDown,
   Download,
   Eye,
@@ -10,12 +12,15 @@ import {
   Lock,
   Maximize2,
   MousePointer2,
+  Network,
   Pause,
   Play,
   PlusCircle,
   Redo2,
+  ShieldCheck,
   SkipBack,
   SkipForward,
+  Sliders,
   Trash2,
   Undo2,
   Unlock,
@@ -30,6 +35,7 @@ import { ColorLegendPanel } from './components/ColorLegendPanel';
 import { NetworkCanvas } from './components/NetworkCanvas';
 import { PropertiesPanel } from './components/PropertiesPanel';
 import { PsoOptimizationView } from './components/PsoOptimizationView';
+import { OfflineIndicator, PwaInstallControl } from './components/PwaInstallControl';
 import { TcvnStandardView } from './components/TcvnStandardView';
 import { TheoryView } from './components/TheoryView';
 import { SAMPLE_NETWORKS, SAMPLE_NETWORK_URBAN_DMA } from './data/sampleNetworks';
@@ -101,6 +107,7 @@ export default function App() {
   const [nodeMetric, setNodeMetric] = useState<NodeDisplayMetric>('pressure');
   const [linkMetric, setLinkMetric] = useState<LinkDisplayMetric>('velocity');
   const [positionsLocked, setPositionsLocked] = useState(false);
+  const [mobilePropsOpen, setMobilePropsOpen] = useState(false);
 
   // Menus & triggers
   const [openMenu, setOpenMenu] = useState<
@@ -515,15 +522,15 @@ export default function App() {
         className="hidden"
       />
 
-      {/* Top Navigation Bar — Clean 3-Zone Contract */}
-      <header className="h-13 shrink-0 border-b border-slate-800 bg-[#0D1320] px-5 flex items-center justify-between gap-8">
+      {/* Top Navigation Bar */}
+      <header className="h-13 shrink-0 border-b border-slate-800 bg-[#0D1320] px-3 md:px-5 flex items-center justify-between gap-3 md:gap-8">
         {/* Zone 1: Brand Title */}
-        <div className="text-base font-bold tracking-tight text-slate-100 whitespace-nowrap shrink-0">
+        <div className="text-sm md:text-base font-bold tracking-tight text-slate-100 whitespace-nowrap shrink-0">
           Thủy Lực Đô Thị
         </div>
 
-        {/* Zone 2: 5 Single-Line View Tabs */}
-        <nav className="flex items-center gap-6 overflow-x-auto">
+        {/* Zone 2: 5 Single-Line View Tabs (Desktop) */}
+        <nav className="hidden md:flex items-center gap-6 overflow-x-auto">
           {[
             { id: 'network', label: 'Mạng lưới' },
             { id: 'analytics', label: 'Số liệu & Biểu đồ' },
@@ -548,21 +555,23 @@ export default function App() {
           })}
         </nav>
 
-        {/* Zone 3: 1 Primary CTA */}
-        <div className="shrink-0">
+        {/* Zone 3: PWA Install + Primary CTA */}
+        <div className="flex items-center gap-2 shrink-0">
+          <PwaInstallControl />
           <button
             onClick={() => executeSimulation(network)}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 px-3 md:px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[36px] md:min-h-0"
           >
             <Zap className="w-3.5 h-3.5" />
-            Chạy Thủy Lực (F9)
+            <span className="hidden sm:inline">Chạy Thủy Lực (F9)</span>
+            <span className="sm:hidden">Chạy</span>
           </button>
         </div>
       </header>
 
       {/* Validation Error Banner (non-blocking) */}
       {validationErrors.length > 0 && (
-        <div className="bg-rose-950/80 border-b border-rose-700/60 px-5 py-2 flex items-center justify-between text-xs text-rose-200">
+        <div className="bg-rose-950/80 border-b border-rose-700/60 px-4 py-2 flex items-center justify-between text-xs text-rose-200">
           <span>✖ Lỗi mô hình: {validationErrors[0]}</span>
           <button
             onClick={() => setValidationErrors([])}
@@ -576,7 +585,7 @@ export default function App() {
       {/* Workspace Toolbar & Playback Bar (visible on Mạng lưới view) */}
       {activeTab === 'network' && (
         <>
-          <div className="border-b border-slate-800 bg-[#111827] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="border-b border-slate-800 bg-[#111827] px-2 md:px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
             {/* Left CAD Editing Tools */}
             <div className="flex flex-wrap items-center gap-1">
               <button
@@ -1082,21 +1091,58 @@ export default function App() {
                 onAddLinkVertex={handleAddLinkVertex}
                 onMoveLinkVertex={handleMoveLinkVertex}
               />
+
+              {/* Mobile Floating Button to open Properties Bottom Sheet */}
+              <button
+                onClick={() => setMobilePropsOpen(true)}
+                className="md:hidden absolute bottom-11 right-3 z-20 flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-[#111827]/95 px-3 py-2 text-xs font-semibold text-cyan-300 shadow-lg min-h-[44px]"
+              >
+                <Sliders className="w-4 h-4" />
+                <span>
+                  {selectedElement ? `Thuộc tính: ${selectedElement.id}` : 'Danh sách & Thuộc tính'}
+                </span>
+              </button>
             </div>
 
-            {/* Right Properties Panel */}
-            <PropertiesPanel
-              network={network}
-              simulation={simulation}
-              currentHour={currentHour}
-              selectedElement={selectedElement}
-              onSelectElement={setSelectedElement}
-              onUpdateNode={handleUpdateNode}
-              onUpdateLink={handleUpdateLink}
-              onRenameNode={handleRenameNode}
-              onRenameLink={handleRenameLink}
-              onSelectHour={setCurrentHour}
-            />
+            {/* Desktop Right Properties Panel */}
+            <div className="hidden md:flex h-full">
+              <PropertiesPanel
+                network={network}
+                simulation={simulation}
+                currentHour={currentHour}
+                selectedElement={selectedElement}
+                onSelectElement={setSelectedElement}
+                onUpdateNode={handleUpdateNode}
+                onUpdateLink={handleUpdateLink}
+                onRenameNode={handleRenameNode}
+                onRenameLink={handleRenameLink}
+                onSelectHour={setCurrentHour}
+              />
+            </div>
+
+            {/* Mobile Slide-Up Properties Bottom Sheet */}
+            {mobilePropsOpen && (
+              <div className="md:hidden fixed inset-0 z-40 bg-black/60 flex flex-col justify-end">
+                <div className="h-[78vh] w-full rounded-t-2xl border-t border-slate-700 bg-[#111827] overflow-hidden flex flex-col shadow-2xl">
+                  <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto my-2 shrink-0" />
+                  <div className="flex-1 min-h-0">
+                    <PropertiesPanel
+                      network={network}
+                      simulation={simulation}
+                      currentHour={currentHour}
+                      selectedElement={selectedElement}
+                      onSelectElement={setSelectedElement}
+                      onUpdateNode={handleUpdateNode}
+                      onUpdateLink={handleUpdateLink}
+                      onRenameNode={handleRenameNode}
+                      onRenameLink={handleRenameLink}
+                      onSelectHour={setCurrentHour}
+                      onCloseMobile={() => setMobilePropsOpen(false)}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Bottom Alerts Drawer */}
@@ -1131,6 +1177,34 @@ export default function App() {
       {activeTab === 'tcvn' && (
         <TcvnStandardView currentTcvn={network.tcvn} onApplyTcvn={handleApplyTcvn} />
       )}
+
+      {/* Mobile Bottom Navigation Bar (Android Thumb Zone) */}
+      <nav className="md:hidden h-14 shrink-0 border-t border-slate-800 bg-[#0D1320] grid grid-cols-5 items-center">
+        {[
+          { id: 'network', label: 'Mạng lưới', icon: Network },
+          { id: 'analytics', label: 'Số liệu', icon: BarChart3 },
+          { id: 'pso', label: 'PSO', icon: Activity },
+          { id: 'theory', label: 'Lý thuyết', icon: BookOpen },
+          { id: 'tcvn', label: 'TCVN 33', icon: ShieldCheck },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id as AppTab)}
+              className={`flex flex-col items-center justify-center h-full gap-0.5 text-[10px] font-medium transition-colors ${
+                active ? 'text-cyan-400' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <OfflineIndicator />
     </div>
   );
 }

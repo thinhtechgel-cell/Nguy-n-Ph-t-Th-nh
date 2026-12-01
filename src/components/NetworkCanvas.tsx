@@ -74,6 +74,12 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
     | null
   >(null);
 
+  const touchStateRef = useRef<
+    | { kind: 'pan'; startClient: Point2D; startViewBox: typeof viewBox }
+    | { kind: 'pinch'; startDist: number; startViewBox: typeof viewBox; midClient: Point2D }
+    | null
+  >(null);
+
   // Compute bounding box fit
   const fitToNetwork = useCallback(() => {
     if (network.nodes.length === 0) {
@@ -310,6 +316,70 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
     onAddLinkVertex(link.id, { x: Math.round(pt.x), y: Math.round(pt.y) });
   };
 
+  const handleTouchStart = (e: React.TouchEvent<SVGSVGElement>) => {
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      touchStateRef.current = {
+        kind: 'pan',
+        startClient: { x: t.clientX, y: t.clientY },
+        startViewBox: { ...viewBox },
+      };
+    } else if (e.touches.length === 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      touchStateRef.current = {
+        kind: 'pinch',
+        startDist: Math.max(dist, 10),
+        startViewBox: { ...viewBox },
+        midClient: {
+          x: (t1.clientX + t2.clientX) / 2,
+          y: (t1.clientY + t2.clientY) / 2,
+        },
+      };
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<SVGSVGElement>) => {
+    const ts = touchStateRef.current;
+    const svg = svgRef.current;
+    if (!ts || !svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    if (ts.kind === 'pan' && e.touches.length === 1) {
+      const t = e.touches[0];
+      const dx = ((t.clientX - ts.startClient.x) / rect.width) * ts.startViewBox.w;
+      const dy = ((t.clientY - ts.startClient.y) / rect.height) * ts.startViewBox.h;
+      setViewBox({
+        ...ts.startViewBox,
+        x: ts.startViewBox.x - dx,
+        y: ts.startViewBox.y - dy,
+      });
+    } else if (ts.kind === 'pinch' && e.touches.length === 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const curDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const scale = ts.startDist / Math.max(curDist, 10);
+      const nw = Math.max(300, Math.min(4000, ts.startViewBox.w * scale));
+      const nh = Math.max(200, Math.min(2600, ts.startViewBox.h * scale));
+      const rx = (ts.midClient.x - rect.left) / rect.width;
+      const ry = (ts.midClient.y - rect.top) / rect.height;
+      const anchorX = ts.startViewBox.x + rx * ts.startViewBox.w;
+      const anchorY = ts.startViewBox.y + ry * ts.startViewBox.h;
+      setViewBox({
+        x: anchorX - rx * nw,
+        y: anchorY - ry * nh,
+        w: nw,
+        h: nh,
+      });
+    }
+  };
+
+  const handleTouchEnd = () => {
+    touchStateRef.current = null;
+  };
+
   const cursorClass =
     activeTool === 'pan' || dragState?.kind === 'pan'
       ? 'cursor-grab active:cursor-grabbing'
@@ -325,13 +395,16 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
     <div className="relative w-full h-full bg-[#090D16] overflow-hidden select-none">
       <svg
         ref={svgRef}
-        className={`w-full h-full ${cursorClass}`}
+        className={`w-full h-full touch-none ${cursorClass}`}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         onWheel={handleWheel}
         onMouseDown={handleSvgMouseDown}
         onMouseMove={handleSvgMouseMove}
         onMouseUp={handleSvgMouseUp}
         onMouseLeave={handleSvgMouseUp}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
         onContextMenu={(e) => e.preventDefault()}
       >
         <defs>

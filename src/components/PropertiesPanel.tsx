@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Unlock, Sliders, ListTree } from 'lucide-react';
+import { Lock, Unlock, Sliders, ListTree, X } from 'lucide-react';
 import {
   HourlyStepResult,
   HydraulicLink,
@@ -20,6 +20,7 @@ interface PropertiesPanelProps {
   onRenameNode: (oldId: string, newName: string) => void;
   onRenameLink: (oldId: string, newName: string) => void;
   onSelectHour: (h: number) => void;
+  onCloseMobile?: () => void;
 }
 
 export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
@@ -33,6 +34,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
   onRenameNode,
   onRenameLink,
   onSelectHour,
+  onCloseMobile,
 }) => {
   const [panelTab, setPanelTab] = useState<'props' | 'directory'>('props');
   const [miniMetric, setMiniMetric] = useState<
@@ -75,7 +77,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
   };
 
   return (
-    <aside className="w-[320px] shrink-0 border-l border-slate-800 bg-[#111827] flex flex-col h-full overflow-hidden">
+    <aside className="w-full md:w-[320px] shrink-0 md:border-l border-slate-800 bg-[#111827] flex flex-col h-full overflow-hidden">
       {/* Top tab switch */}
       <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
         <div className="flex items-center gap-1 bg-[#0B111E] p-0.5 rounded border border-slate-800">
@@ -103,13 +105,24 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
           </button>
         </div>
 
-        <span className="text-xs font-mono text-cyan-400 truncate max-w-[105px]">
-          {selectedNode
-            ? `${selectedNode.type === 'reservoir' ? 'Bể' : selectedNode.type === 'tank' ? 'Đài' : 'Nút'} ${selectedNode.name}`
-            : selectedLink
-            ? selectedLink.name
-            : 'Chưa chọn'}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-mono text-cyan-400 truncate max-w-[105px]">
+            {selectedNode
+              ? `${selectedNode.type === 'reservoir' ? 'Bể' : selectedNode.type === 'tank' ? 'Đài' : 'Nút'} ${selectedNode.name}`
+              : selectedLink
+              ? selectedLink.name
+              : 'Chưa chọn'}
+          </span>
+          {onCloseMobile && (
+            <button
+              onClick={onCloseMobile}
+              aria-label="Đóng bảng thuộc tính"
+              className="md:hidden p-1.5 rounded bg-slate-800 text-slate-300 hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {panelTab === 'directory' ? (

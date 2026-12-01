@@ -41,7 +41,9 @@ export const ColorLegendPanel: React.FC<ColorLegendPanelProps> = ({
   onChangeLinkMetric,
   onJumpToElement,
 }) => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [searchType, setSearchType] = useState<'all' | 'node' | 'link'>('all');
   const [query, setQuery] = useState('');
 
